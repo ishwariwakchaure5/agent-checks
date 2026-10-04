@@ -31,19 +31,13 @@ def bootstrap_f1(y_true, y_pred, n=1000, seed=0):
         return (0.0, 0.0)
 
     rng = random.Random(seed)
-    pairs = list(zip(y_true, y_pred))
-    size = len(pairs)
+    # 1 = true positive, 2 = false positive, 3 = false negative, 0 = true negative
+    cats = [1 if t and p else 2 if p else 3 if t else 0 for t, p in zip(y_true, y_pred)]
+    size = len(cats)
     scores = []
     for _ in range(n):
-        tp = fp = fn = 0
-        for _ in range(size):
-            t, p = pairs[rng.randrange(size)]
-            if t and p:
-                tp += 1
-            elif p:
-                fp += 1
-            elif t:
-                fn += 1
+        draw = rng.choices(cats, k=size)
+        tp, fp, fn = draw.count(1), draw.count(2), draw.count(3)
         scores.append(2 * tp / (2 * tp + fp + fn) if tp else 0.0)
 
     scores.sort()
