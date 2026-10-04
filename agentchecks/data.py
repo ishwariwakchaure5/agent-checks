@@ -44,6 +44,11 @@ def load_records(split="dev"):
 
     data = json.loads((DATA / "MAD_full_dataset.json").read_text())
     dev_ix, hold_ix = json.loads((DATA / "split.json").read_text())
+    both = set(dev_ix) & set(hold_ix)
+    if both:
+        raise ValueError(f"dev and holdout overlap on {len(both)} indices")
+    if sorted(dev_ix + hold_ix) != list(range(len(data))):
+        raise ValueError(f"split must cover rows 0..{len(data) - 1} exactly once")
     order = {"dev": dev_ix, "holdout": hold_ix, "all": sorted(dev_ix + hold_ix)}[split]
 
     out = []
@@ -68,6 +73,8 @@ def load_records(split="dev"):
 if __name__ == "__main__":
     rows = load_records("dev")
     systems = sorted({r.system for r in rows})
+    dev_ix, hold_ix = json.loads((DATA / "split.json").read_text())
+    print(f"split sizes: dev {len(dev_ix)}, holdout {len(hold_ix)}")
     print(f"dev records: {len(rows)}")
     print("\nrecords per system:")
     for s in systems:
