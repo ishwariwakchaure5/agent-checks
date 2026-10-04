@@ -10,6 +10,6 @@ Status: Week 1 of 8 done (loader, metrics, baselines, CI).
 git clone https://github.com/ishwariw-ship-it/agent-checks.git
 cd agent-checks && python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
-# put MAD_full_dataset.json in data/ (from https://github.com/multi-agent-systems-failure-taxonomy/MAST)
+# download MAD_full_dataset.json (1,642 rows) from https://huggingface.co/datasets/mcemri/MAD and put it in data/
 agentchecks eval --detector baselines
 ```
