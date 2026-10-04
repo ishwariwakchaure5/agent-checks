@@ -8,7 +8,8 @@ DATA = Path(__file__).resolve().parent.parent / "data"
 
 Mode = namedtuple("Mode", "id desc")
 
-# desc from MAST definitions.txt; ids follow data/README.md, which names 3.2/3.3 differently.
+# the judge prompt names 3.2 "No or Incorrect Verification" and 3.3 "Weak Verification";
+# definitions.txt says the opposite, so these two ids stay neutral until we test it.
 MODES = {
     "1.1": Mode("spec.disobey_task", "Disobey Task Specification"),
     "1.2": Mode("spec.disobey_role", "Disobey Role Specification"),
@@ -22,8 +23,8 @@ MODES = {
     "2.5": Mode("align.ignored_input", "Ignored Other Agent's Input"),
     "2.6": Mode("align.reasoning_action_mismatch", "Action-Reasoning Mismatch"),
     "3.1": Mode("verify.premature_termination", "Premature Termination"),
-    "3.2": Mode("verify.no_verification", "Weak Verification"),
-    "3.3": Mode("verify.incorrect_verification", "No or Incorrect Verification"),
+    "3.2": Mode("verify.code_3_2", "disputed, see note above"),
+    "3.3": Mode("verify.code_3_3", "disputed, see note above"),
 }
 
 
