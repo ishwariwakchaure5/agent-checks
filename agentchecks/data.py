@@ -1,0 +1,79 @@
+import json
+import sys
+from collections import namedtuple
+from dataclasses import dataclass
+from pathlib import Path
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+
+Mode = namedtuple("Mode", "id desc")
+
+# desc from MAST definitions.txt; ids follow data/README.md, which names 3.2/3.3 differently.
+MODES = {
+    "1.1": Mode("spec.disobey_task", "Disobey Task Specification"),
+    "1.2": Mode("spec.disobey_role", "Disobey Role Specification"),
+    "1.3": Mode("spec.step_repetition", "Step Repetition"),
+    "1.4": Mode("spec.history_loss", "Loss of Conversation History"),
+    "1.5": Mode("spec.termination_unaware", "Unaware of Termination Conditions"),
+    "2.1": Mode("align.conversation_reset", "Conversation Reset"),
+    "2.2": Mode("align.no_clarification", "Fail to Ask for Clarification"),
+    "2.3": Mode("align.derailment", "Task Derailment"),
+    "2.4": Mode("align.info_withholding", "Information Withholding"),
+    "2.5": Mode("align.ignored_input", "Ignored Other Agent's Input"),
+    "2.6": Mode("align.reasoning_action_mismatch", "Action-Reasoning Mismatch"),
+    "3.1": Mode("verify.premature_termination", "Premature Termination"),
+    "3.2": Mode("verify.no_verification", "Weak Verification"),
+    "3.3": Mode("verify.incorrect_verification", "No or Incorrect Verification"),
+}
+
+
+@dataclass
+class Record:
+    id: int
+    system: str
+    text: str
+    labels: dict
+
+
+def load_records(split="dev"):
+    if split not in ("dev", "holdout", "all"):
+        raise ValueError(f"split must be dev, holdout or all, got {split!r}")
+    if split != "dev":
+        print(f"warning: {split} includes holdout rows", file=sys.stderr)
+
+    data = json.loads((DATA / "MAD_full_dataset.json").read_text())
+    dev_ix, hold_ix = json.loads((DATA / "split.json").read_text())
+    order = {"dev": dev_ix, "holdout": hold_ix, "all": sorted(dev_ix + hold_ix)}[split]
+
+    out = []
+    dropped = 0
+    for i in order:
+        row = data[i]
+        ann = row["mast_annotation"]
+        blank = [c for c, v in ann.items() if v is None]
+        if len(blank) == len(ann):
+            dropped += 1
+            continue
+        if blank:
+            raise ValueError(f"record {i} is part-annotated, missing {blank}")
+        labels = {MODES[c].id: int(v) for c, v in ann.items()}
+        out.append(Record(i, row["mas_name"], row["trace"]["trajectory"], labels))
+
+    if dropped:
+        print(f"dropped {dropped} unannotated records")
+    return out
+
+
+if __name__ == "__main__":
+    rows = load_records("dev")
+    systems = sorted({r.system for r in rows})
+    print(f"dev records: {len(rows)}")
+    print("\nrecords per system:")
+    for s in systems:
+        print(f"  {s:12} {sum(1 for r in rows if r.system == s):>5}")
+    print("\npositives per mode per system:")
+    print(f"{'mode':35}" + "".join(f"{s[:9]:>11}" for s in systems))
+    for code in sorted(MODES):
+        mid = MODES[code].id
+        cells = "".join(f"{sum(r.labels[mid] for r in rows if r.system == s):>11}" for s in systems)
+        print(f"{code} {mid:33}"[:35] + cells)
