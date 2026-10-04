@@ -1,4 +1,5 @@
-data/
+data/*
+!data/split.json
 MAST/
 .venv/
 __pycache__/
