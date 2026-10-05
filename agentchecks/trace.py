@@ -13,6 +13,10 @@ SPEAKER = re.compile(r"^(\w+):")
 DIVIDER = re.compile(r"^-{10} (.+?) -{10}\s*$", re.MULTILINE)
 DASHES = "-" * 80
 ENDED = "=== Communication Log Ended"
+# ChatDev heads each agent message with a timestamp and an "A<->B on : Phase" tag
+CHATDEV = re.compile(r"^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d INFO\] ([^:]+): \*\*.+?<->.+? on : ")
+STAMP = re.compile(r"^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d INFO\]")
+PROMPT = "[ChatDev is a software company"
 
 
 @dataclass
@@ -62,6 +66,29 @@ def parse_magentic(text):
     return [Turn(n, b.strip()) for n, b in zip(parts[1::2], parts[2::2])]
 
 
+def drop_prompt(body):
+    # the re-emitted role prompt runs from the "[ChatDev ..." line to the next line ending "]"
+    start = next((k for k, ln in enumerate(body) if ln.lstrip().startswith(PROMPT)), None)
+    if start is None:
+        return "\n".join(body).strip()
+    close = next((k for k in range(start + 1, len(body)) if body[k].rstrip().endswith("]")), None)
+    if close is None:
+        return "\n".join(body).strip()
+    return "\n".join(body[close + 1 :]).strip()
+
+
+def parse_chatdev(text):
+    lines = text.split("\n")
+    heads = [(i, m) for i, ln in enumerate(lines) if (m := CHATDEV.match(ln))]
+    if not heads:
+        return None
+    turns = []
+    for i, found in heads:
+        end = next((k for k in range(i + 1, len(lines)) if STAMP.match(lines[k])), len(lines))
+        turns.append(Turn(found.group(1), drop_prompt(lines[i + 1 : end])))
+    return turns
+
+
 def parse(record):
     if record.system == "AG2":
         return parse_ag2(record.text)
@@ -69,6 +96,8 @@ def parse(record):
         return parse_metagpt(record.text)
     if record.system == "Magentic":
         return parse_magentic(record.text)
+    if record.system == "ChatDev":
+        return parse_chatdev(record.text)
     return None
 
 
@@ -101,4 +130,10 @@ if __name__ == "__main__":
     if third:
         print(f"\nfirst 6 turns of record {third.id}:")
         for t in (parse(third) or [])[:6]:
+            print(f"  {t.speaker}: {t.text[:80]}")
+
+    fourth = next((r for r in rows if r.id == 1220), None)
+    if fourth:
+        print(f"\nfirst 6 turns of record {fourth.id}:")
+        for t in (parse(fourth) or [])[:6]:
             print(f"  {t.speaker}: {t.text[:80]}")

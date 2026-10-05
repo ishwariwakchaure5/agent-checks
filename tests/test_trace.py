@@ -1,4 +1,4 @@
-from agentchecks.trace import parse_ag2, parse_magentic, parse_metagpt
+from agentchecks.trace import parse_ag2, parse_chatdev, parse_magentic, parse_metagpt
 
 ALICE = "{'content': ['hello', ''], 'role': 'user', 'name': 'alice'}"
 BOB = "{'content': [\"it's fine\", ''], 'role': 'assistant', 'name': 'bob'}"
@@ -115,3 +115,72 @@ def test_magentic_empty_body_stays_empty():
     assert [t.speaker for t in turns] == ["user", "WebSurfer"]
     assert turns[0].text == ""
     assert turns[1].text == "hi"
+
+
+CD = """[2025-13-05 09:42:49 INFO] **[Preprocessing]**
+
+**ChatDev Starts** (1)
+
+[2025-13-05 09:42:51 INFO] Chief Product Officer: **Chief Product Officer<->Chief Executive Officer on : DemandAnalysis, turn 0**
+
+[ChatDev is a software company powered by agents]
+You are Chief Executive Officer. blah blah
+To complete the task, I will give you instructions.]
+
+the real product answer
+
+[2025-13-05 09:42:51 INFO] flask app.py did not start for online log
+[2025-13-05 09:42:52 INFO] Code Reviewer: **Code Reviewer<->Programmer on : CodeReviewComment, turn 0**
+
+[ChatDev is a software company powered by agents]
+You are Programmer. blah blah
+To complete the task, I will give you instructions.]
+
+the review comment
+
+[2025-13-05 09:42:53 INFO] **[Seminar Conclusion]**:
+"""
+
+
+def test_chatdev_two_turns_with_right_speakers():
+    turns = parse_chatdev(CD)
+    assert [t.speaker for t in turns] == ["Chief Product Officer", "Code Reviewer"]
+    assert turns[0].text == "the real product answer"
+    assert turns[1].text == "the review comment"
+
+
+def test_chatdev_speaker_comes_from_header_not_you_are_line():
+    turns = parse_chatdev(CD)
+    assert turns[1].speaker == "Code Reviewer"
+    assert "Programmer" not in turns[1].speaker
+
+
+def test_chatdev_role_prompt_is_removed():
+    for t in parse_chatdev(CD):
+        assert "ChatDev is a software company" not in t.text
+        assert "You are" not in t.text
+        assert "To complete the task" not in t.text
+
+
+def test_chatdev_noise_line_is_in_no_body():
+    for t in parse_chatdev(CD):
+        assert "flask app.py did not start" not in t.text
+        assert "Seminar Conclusion" not in t.text
+
+
+def test_chatdev_no_header_returns_none():
+    assert parse_chatdev("[2025-13-05 09:42:49 INFO] **[Preprocessing]**\nnothing here\n") is None
+
+
+def test_chatdev_empty_message_stays_empty():
+    one = (
+        "[2025-13-05 09:42:52 INFO] Programmer: **Programmer<->Code Reviewer on : Coding, turn 0**\n"
+        "\n[ChatDev is a software company powered by agents]\n"
+        "You are Code Reviewer. blah\n"
+        "To complete the task, I will give you instructions.]\n"
+        "\n"
+        "[2025-13-05 09:42:53 INFO] **[Seminar Conclusion]**:\n"
+    )
+    turns = parse_chatdev(one)
+    assert [t.speaker for t in turns] == ["Programmer"]
+    assert turns[0].text == ""
