@@ -5,7 +5,11 @@ import pytest
 from agentchecks import data
 from agentchecks.data import DATA, MODES, load_records
 
-needs_data = pytest.mark.skipif(not DATA.exists(), reason="no data")
+# data/ itself is in git for split.json, so guard on the file each test actually reads
+needs_data = pytest.mark.skipif(
+    not (DATA / "MAD_full_dataset.json").exists(), reason="no MAD_full_dataset.json"
+)
+needs_split = pytest.mark.skipif(not (DATA / "split.json").exists(), reason="no split.json")
 
 
 @needs_data
@@ -15,7 +19,7 @@ def test_every_mode_has_a_positive_in_dev():
         assert any(r.labels[mode.id] for r in rows), f"no dev positives for {code}"
 
 
-@needs_data
+@needs_split
 def test_dev_and_holdout_do_not_overlap():
     dev_ix, hold_ix = json.loads((DATA / "split.json").read_text())
     assert not set(dev_ix) & set(hold_ix)
