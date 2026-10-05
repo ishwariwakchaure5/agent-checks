@@ -1,4 +1,4 @@
-from agentchecks.trace import parse_ag2, parse_metagpt
+from agentchecks.trace import parse_ag2, parse_magentic, parse_metagpt
 
 ALICE = "{'content': ['hello', ''], 'role': 'user', 'name': 'alice'}"
 BOB = "{'content': [\"it's fine\", ''], 'role': 'assistant', 'name': 'bob'}"
@@ -73,3 +73,45 @@ def test_user_line_inside_a_block_makes_no_extra_turn():
 
 def test_no_new_messages_header_returns_none():
     assert parse_metagpt("CONTENT:\nsomething\n" + DASH) is None
+
+
+MAG = """RUN.SH STARTING
+pip install noise
+Processing /autogen_python/packages/autogen-core
+---------- user ----------
+find the book
+---------- WebSurfer ----------
+Here is a screenshot of the page.
+<image>
+---------- MagenticOneOrchestrator ----------
+try another platform
+"""
+
+
+def test_magentic_normal_case():
+    turns = parse_magentic(MAG)
+    assert [t.speaker for t in turns] == ["user", "WebSurfer", "MagenticOneOrchestrator"]
+    assert turns[0].text == "find the book"
+    assert turns[1].text == "Here is a screenshot of the page.\n<image>"
+    assert turns[2].text == "try another platform"
+
+
+def test_magentic_drops_noise_before_first_divider():
+    turns = parse_magentic(MAG)
+    assert len(turns) == 3
+    for t in turns:
+        assert "RUN.SH STARTING" not in t.text
+        assert "pip install noise" not in t.text
+
+
+def test_magentic_no_divider_returns_none():
+    assert parse_magentic("RUN.SH STARTING\npip install noise\n") is None
+
+
+def test_magentic_empty_body_stays_empty():
+    turns = parse_magentic(
+        "noise\n---------- user ----------\n---------- WebSurfer ----------\nhi\n"
+    )
+    assert [t.speaker for t in turns] == ["user", "WebSurfer"]
+    assert turns[0].text == ""
+    assert turns[1].text == "hi"

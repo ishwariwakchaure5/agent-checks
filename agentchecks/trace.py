@@ -9,6 +9,8 @@ SPLIT = re.compile(r"(?<=\}) (?=\{')")
 # MetaGPT writes a timestamped header before each message
 HEADER = re.compile(r"^\[\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\] NEW MESSAGES:\s*$", re.MULTILINE)
 SPEAKER = re.compile(r"^(\w+):")
+# Magentic puts a divider line before each turn
+DIVIDER = re.compile(r"^-{10} (.+?) -{10}\s*$", re.MULTILINE)
 DASHES = "-" * 80
 ENDED = "=== Communication Log Ended"
 
@@ -52,11 +54,21 @@ def parse_metagpt(text):
     return turns
 
 
+def parse_magentic(text):
+    # [pre-divider noise, name, body, name, body, ...]
+    parts = DIVIDER.split(text)
+    if len(parts) < 3:
+        return None
+    return [Turn(n, b.strip()) for n, b in zip(parts[1::2], parts[2::2])]
+
+
 def parse(record):
     if record.system == "AG2":
         return parse_ag2(record.text)
     if record.system == "MetaGPT":
         return parse_metagpt(record.text)
+    if record.system == "Magentic":
+        return parse_magentic(record.text)
     return None
 
 
@@ -84,3 +96,9 @@ if __name__ == "__main__":
         print(f"\nfirst 6 turns of record {second.id}:")
         for t in (parse(second) or [])[:6]:
             print(f"  {t.speaker}: {t.text[:60]} ({len(t.text)})")
+
+    third = next((r for r in rows if r.id == 843), None)
+    if third:
+        print(f"\nfirst 6 turns of record {third.id}:")
+        for t in (parse(third) or [])[:6]:
+            print(f"  {t.speaker}: {t.text[:80]}")
