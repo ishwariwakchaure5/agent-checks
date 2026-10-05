@@ -3,6 +3,8 @@ MIN_SUPPORT = 20
 
 
 def cell(row):
+    if row.get("not_parsed"):
+        return "not parsed"
     if row["support"] < MIN_SUPPORT:
         return f"n<{MIN_SUPPORT}"
     lo, hi = row["ci"]

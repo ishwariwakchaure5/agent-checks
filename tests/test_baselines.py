@@ -1,11 +1,15 @@
 from agentchecks import cli
 from agentchecks.data import MODES, Record
 from agentchecks.detectors.base import Detector
-from agentchecks.detectors.baselines import FlagAll, Length
+from agentchecks.detectors.baselines import FlagAll, Length, TextLength, Turns
 
 
 def make(rid, text, label):
     return Record(rid, "a", text, {"m": label})
+
+
+ALICE = "{'content': ['hello', ''], 'role': 'user', 'name': 'alice'}"
+BOB = "{'content': [\"it's fine\", ''], 'role': 'assistant', 'name': 'bob'}"
 
 
 def test_flag_all_predicts_one_for_every_record():
@@ -65,3 +69,40 @@ def test_holdout_is_scored_but_never_fitted(monkeypatch):
 
     assert [r.id for r in spy.fitted] == [0, 1, 2]
     assert set(spy.scored) == {100, 101}
+
+
+DASH80 = "-" * 80
+
+
+def metagpt_log(coder_body):
+    return (
+        "[2025-03-31 13:01:12] FROM: Human TO: all\nCONTENT:\nbuild it\n" + DASH80 + "\n"
+        "\n[2025-03-31 13:01:16] NEW MESSAGES:\n\nSimpleCoder: " + coder_body + "\n" + DASH80 + "\n"
+        "\n[2025-03-31 13:01:31] NEW MESSAGES:\n\nSimpleTester: tests\n" + DASH80 + "\n"
+    )
+
+
+def test_parsed_features_on_a_tiny_ag2_record():
+    rec = Record(0, "AG2", f"{ALICE} {BOB}", {"m": 1})
+    assert Turns().feature(rec) == 2
+    # "hello\n" (6) + "it's fine\n" (10)
+    assert TextLength().feature(rec) == 16
+
+
+def test_unparsed_record_scores_zero():
+    good = Record(0, "AG2", f"{ALICE} {BOB}", {"m": 1})
+    bad = Record(1, "AppWorld", "a flat log with no parser", {"m": 1})
+    for cls in (TextLength, Turns):
+        det = cls()
+        det.fit([good, bad])
+        assert det.score(bad, "m") == 0.0
+        assert det.covers("AG2") is True
+        assert det.covers("AppWorld") is False
+
+
+def test_constant_turn_count_gives_every_record_the_same_score():
+    rows = [Record(i, "MetaGPT", metagpt_log("x" * (10 * (i + 1))), {"m": i % 2}) for i in range(4)]
+    det = Turns()
+    det.fit(rows)
+    assert {len(det.parsed(r)) for r in rows} == {3}
+    assert len({det.score(r, "m") for r in rows}) == 1

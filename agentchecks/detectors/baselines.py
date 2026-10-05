@@ -1,6 +1,7 @@
 import random
 from collections import defaultdict
 
+from ..trace import parse, usable
 from .base import Detector
 
 
@@ -53,21 +54,75 @@ def best_cut(rows):
     return best
 
 
-class Length(Detector):
-    name = "length"
+class Threshold(Detector):
+    """Fires when a per-(system, mode) feature is above a cut fitted on dev."""
 
-    # the threshold is tuned on the same records it is scored on in a dev run,
-    # so this is an optimistic baseline, not an honest estimate.
+    # the cut is tuned on the same records it is scored on in a dev run,
+    # so these are optimistic baselines, not honest estimates.
     def __init__(self):
         self.cuts = {}
+        self.systems = set()
+
+    def feature(self, record):
+        raise NotImplementedError
+
+    def rows(self, records):
+        return records
 
     def fit(self, records):
         groups = defaultdict(list)
-        for r in records:
+        for r in self.rows(records):
             for mode, label in r.labels.items():
-                groups[(r.system, mode)].append((len(r.text), label))
+                groups[(r.system, mode)].append((self.feature(r), label))
         self.cuts = {k: best_cut(v) for k, v in groups.items()}
+        self.systems = {system for system, _ in self.cuts}
+
+    def covers(self, system):
+        return system in self.systems
 
     def score(self, record, mode):
         cut = self.cuts.get((record.system, mode), float("inf"))
-        return 1.0 if len(record.text) > cut else 0.0
+        return 1.0 if self.feature(record) > cut else 0.0
+
+
+class Length(Threshold):
+    name = "length"
+
+    def feature(self, record):
+        return len(record.text)
+
+
+class ParsedThreshold(Threshold):
+    """Same, but the feature comes from parsed turns. Unparsed records never fire."""
+
+    def __init__(self):
+        super().__init__()
+        self.turns = {}
+
+    def parsed(self, record):
+        # every mode asks about the same record, and the long logs are slow to parse
+        if record.id not in self.turns:
+            self.turns[record.id] = parse(record) if usable(record) else None
+        return self.turns[record.id]
+
+    def rows(self, records):
+        return [r for r in records if self.parsed(r) is not None]
+
+    def score(self, record, mode):
+        if self.parsed(record) is None:
+            return 0.0
+        return super().score(record, mode)
+
+
+class TextLength(ParsedThreshold):
+    name = "text_length"
+
+    def feature(self, record):
+        return sum(len(t.text) for t in self.parsed(record) or [])
+
+
+class Turns(ParsedThreshold):
+    name = "turns"
+
+    def feature(self, record):
+        return len(self.parsed(record) or [])

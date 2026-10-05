@@ -5,12 +5,18 @@ import time
 from pathlib import Path
 
 from .data import MODES, load_records
-from .detectors.baselines import FlagAll, Length, RandomRate
+from .detectors.baselines import FlagAll, Length, RandomRate, TextLength, Turns
 from .metrics import per_system
 from .report import coverage_table, render, table
 from .trace import coverage
 
-DETECTORS = {"flag_all": FlagAll, "random": RandomRate, "length": Length}
+DETECTORS = {
+    "flag_all": FlagAll,
+    "random": RandomRate,
+    "length": Length,
+    "text_length": TextLength,
+    "turns": Turns,
+}
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 SHOW = "verify.code_3_3"
 
@@ -34,7 +40,11 @@ def evaluate(names, holdout=False):
         for mode in (m.id for m in MODES.values()):
             y_true = [r.labels[mode] for r in rows]
             y_pred = [d.predict(r, mode) for r in rows]
-            results[d.name][mode] = per_system(y_true, y_pred, systems)
+            scored = per_system(y_true, y_pred, systems)
+            for name in scored:
+                if name != "pooled" and not d.covers(name):
+                    scored[name]["not_parsed"] = True
+            results[d.name][mode] = scored
     return results
 
 
