@@ -1,3 +1,4 @@
+import hashlib
 import json
 import sys
 from collections import namedtuple
@@ -36,6 +37,27 @@ class Record:
     labels: dict
 
 
+def annotated(data, order):
+    # the rows of `order` that carry labels, in order
+    out = []
+    dropped = 0
+    for i in order:
+        ann = data[i]["mast_annotation"]
+        blank = [c for c, v in ann.items() if v is None]
+        if len(blank) == len(ann):
+            dropped += 1
+            continue
+        if blank:
+            raise ValueError(f"record {i} is part-annotated, missing {blank}")
+        labels = {MODES[c].id: int(v) for c, v in ann.items()}
+        out.append(Record(i, data[i]["mas_name"], data[i]["trace"]["trajectory"], labels))
+    return out, dropped
+
+
+def text_key(record):
+    return hashlib.sha256(record.text.encode()).hexdigest()
+
+
 def load_records(split="dev"):
     if split not in ("dev", "holdout", "all"):
         raise ValueError(f"split must be dev, holdout or all, got {split!r}")
@@ -51,23 +73,26 @@ def load_records(split="dev"):
         raise ValueError(f"split must cover rows 0..{len(data) - 1} exactly once")
     order = {"dev": dev_ix, "holdout": hold_ix, "all": sorted(dev_ix + hold_ix)}[split]
 
-    out = []
-    dropped = 0
-    for i in order:
-        row = data[i]
-        ann = row["mast_annotation"]
-        blank = [c for c, v in ann.items() if v is None]
-        if len(blank) == len(ann):
-            dropped += 1
-            continue
-        if blank:
-            raise ValueError(f"record {i} is part-annotated, missing {blank}")
-        labels = {MODES[c].id: int(v) for c, v in ann.items()}
-        out.append(Record(i, row["mas_name"], row["trace"]["trajectory"], labels))
-
+    rows, dropped = annotated(data, order)
     if dropped:
         print(f"dropped {dropped} unannotated records")
-    return out
+
+    # a holdout text that also occurs in dev is not a fresh trace, so drop it
+    skip = set()
+    if split == "holdout":
+        dev_rows, _ = annotated(data, dev_ix)
+        skip = {text_key(r) for r in dev_rows}
+
+    pairs = [(text_key(r), r) for r in rows]
+    lowest = {}
+    for key, record in pairs:
+        if key not in skip and record.id < lowest.get(key, record.id + 1):
+            lowest[key] = record.id
+
+    kept = [r for key, r in pairs if lowest.get(key) == r.id]
+    if len(rows) - len(kept):
+        print(f"dropped {len(rows) - len(kept)} duplicate copies")
+    return kept
 
 
 if __name__ == "__main__":
