@@ -33,3 +33,27 @@ def table(results, mode):
 def render(results):
     modes = sorted({m for d in results.values() for m in d})
     return "\n".join(table(results, m) for m in modes)
+
+
+COVER_SCOPE = "Dev records, after dropping duplicate traces."
+COVER_NOTE = "AG2: 16 GSM traces in a YAML-like format are not parsed."
+
+
+def coverage_table(rows):
+    head = ["system", "records", "parsed", "median turns", "turns min-max", "text kept"]
+    out = [COVER_SCOPE, "", "| " + " | ".join(head) + " |", "|" + " --- |" * len(head)]
+    for row in rows:
+        if not row["parsed"]:
+            cells = [row["system"], str(row["n"]), "not parsed", "-", "-", "-"]
+        else:
+            cells = [
+                row["system"],
+                str(row["n"]),
+                f"{row['parsed']} ({row['parsed'] / row['n'] * 100:.0f}%)",
+                f"{row['median']:.0f}",
+                f"{row['low']}-{row['high']}",
+                f"{row['kept'] * 100:.0f}%",
+            ]
+        out.append("| " + " | ".join(cells) + " |")
+    out += ["", COVER_NOTE, ""]
+    return "\n".join(out)

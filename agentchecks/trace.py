@@ -1,8 +1,7 @@
 import ast
 import re
+import statistics
 from dataclasses import dataclass
-
-from .data import load_records
 
 # AG2 writes one dict per turn, run together with a single space between them
 SPLIT = re.compile(r"(?<=\}) (?=\{')")
@@ -106,34 +105,23 @@ def usable(record):
     return bool(turns) and len(turns) >= 2 and len({t.speaker for t in turns}) >= 2
 
 
-if __name__ == "__main__":
-    rows = load_records("dev")
-    print(f"{'system':12} {'n':>5} {'parsed':>7} {'percent':>8}")
-    for name in sorted({r.system for r in rows}):
-        sub = [r for r in rows if r.system == name]
-        good = sum(usable(r) for r in sub)
-        print(f"{name:12} {len(sub):>5} {good:>7} {good / len(sub) * 100:>7.1f}%")
-
-    first = next((r for r in rows if r.id == 412), None)
-    if first:
-        print(f"\nfirst 6 turns of record {first.id}:")
-        for t in (parse(first) or [])[:6]:
-            print(f"  {t.speaker}: {t.text[:80]}")
-
-    second = next((r for r in rows if r.id == 1032), None)
-    if second:
-        print(f"\nfirst 6 turns of record {second.id}:")
-        for t in (parse(second) or [])[:6]:
-            print(f"  {t.speaker}: {t.text[:60]} ({len(t.text)})")
-
-    third = next((r for r in rows if r.id == 843), None)
-    if third:
-        print(f"\nfirst 6 turns of record {third.id}:")
-        for t in (parse(third) or [])[:6]:
-            print(f"  {t.speaker}: {t.text[:80]}")
-
-    fourth = next((r for r in rows if r.id == 1220), None)
-    if fourth:
-        print(f"\nfirst 6 turns of record {fourth.id}:")
-        for t in (parse(fourth) or [])[:6]:
-            print(f"  {t.speaker}: {t.text[:80]}")
+def coverage(records):
+    # one row per system; None where there is no parser for it
+    out = []
+    for name in sorted({r.system for r in records}):
+        sub = [r for r in records if r.system == name]
+        good = [(r, parse(r)) for r in sub if usable(r)]
+        row = {"system": name, "n": len(sub), "parsed": len(good)}
+        row |= dict.fromkeys(("median", "low", "high", "kept"))
+        if good:
+            sizes = sorted(len(turns) for _, turns in good)
+            raw = sum(len(r.text) for r, _ in good)
+            text = sum(len(t.text) for _, turns in good for t in turns)
+            row.update(
+                median=statistics.median(sizes),
+                low=sizes[0],
+                high=sizes[-1],
+                kept=text / raw if raw else 0.0,
+            )
+        out.append(row)
+    return out

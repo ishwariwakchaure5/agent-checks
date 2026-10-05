@@ -1,4 +1,11 @@
-from agentchecks.trace import parse_ag2, parse_chatdev, parse_magentic, parse_metagpt
+from agentchecks.data import Record
+from agentchecks.trace import (
+    coverage,
+    parse_ag2,
+    parse_chatdev,
+    parse_magentic,
+    parse_metagpt,
+)
 
 ALICE = "{'content': ['hello', ''], 'role': 'user', 'name': 'alice'}"
 BOB = "{'content': [\"it's fine\", ''], 'role': 'assistant', 'name': 'bob'}"
@@ -184,3 +191,19 @@ def test_chatdev_empty_message_stays_empty():
     turns = parse_chatdev(one)
     assert [t.speaker for t in turns] == ["Programmer"]
     assert turns[0].text == ""
+
+
+def test_coverage_row_values():
+    parses = Record(0, "AG2", f"{ALICE} {BOB}", {})
+    no_parser = Record(1, "AppWorld", "some flat log text", {})
+    rows = {r["system"]: r for r in coverage([parses, no_parser])}
+
+    ag2 = rows["AG2"]
+    assert (ag2["n"], ag2["parsed"]) == (1, 1)
+    assert (ag2["median"], ag2["low"], ag2["high"]) == (2, 2, 2)
+    assert 0.0 < ag2["kept"] < 1.0
+
+    app = rows["AppWorld"]
+    assert (app["n"], app["parsed"]) == (1, 0)
+    assert app["median"] is None and app["low"] is None
+    assert app["kept"] is None

@@ -1,0 +1,65 @@
+[
+  {
+    "system": "AG2",
+    "n": 375,
+    "parsed": 359,
+    "median": 4,
+    "low": 2,
+    "high": 28,
+    "kept": 0.8803768845938119
+  },
+  {
+    "system": "AppWorld",
+    "n": 16,
+    "parsed": 0,
+    "median": null,
+    "low": null,
+    "high": null,
+    "kept": null
+  },
+  {
+    "system": "ChatDev",
+    "n": 153,
+    "parsed": 153,
+    "median": 52,
+    "low": 13,
+    "high": 61,
+    "kept": 0.12186882168386133
+  },
+  {
+    "system": "HyperAgent",
+    "n": 16,
+    "parsed": 0,
+    "median": null,
+    "low": null,
+    "high": null,
+    "kept": null
+  },
+  {
+    "system": "Magentic",
+    "n": 116,
+    "parsed": 116,
+    "median": 19.0,
+    "low": 3,
+    "high": 44,
+    "kept": 0.6673067963828556
+  },
+  {
+    "system": "MetaGPT",
+    "n": 260,
+    "parsed": 260,
+    "median": 6.0,
+    "low": 6,
+    "high": 6,
+    "kept": 0.9157897071414894
+  },
+  {
+    "system": "OpenManus",
+    "n": 12,
+    "parsed": 0,
+    "median": null,
+    "low": null,
+    "high": null,
+    "kept": null
+  }
+]

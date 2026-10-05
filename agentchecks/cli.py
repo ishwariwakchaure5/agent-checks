@@ -7,7 +7,8 @@ from pathlib import Path
 from .data import MODES, load_records
 from .detectors.baselines import FlagAll, Length, RandomRate
 from .metrics import per_system
-from .report import render, table
+from .report import coverage_table, render, table
+from .trace import coverage
 
 DETECTORS = {"flag_all": FlagAll, "random": RandomRate, "length": Length}
 RESULTS = Path(__file__).resolve().parent.parent / "results"
@@ -43,7 +44,17 @@ def main():
     ev = sub.add_parser("eval", help="run detectors and write results")
     ev.add_argument("--detector", default="baselines", choices=[*DETECTORS, "baselines"])
     ev.add_argument("--holdout", action="store_true", help="score on holdout, not dev")
+    sub.add_parser("coverage", help="parser coverage per system")
     args = parser.parse_args()
+
+    if args.command == "coverage":
+        rows = coverage(load_records("dev"))
+        RESULTS.mkdir(exist_ok=True)
+        (RESULTS / "trace_coverage.json").write_text(json.dumps(rows, indent=2))
+        text = coverage_table(rows)
+        (RESULTS / "trace_coverage.md").write_text(text)
+        print(text)
+        return
 
     if args.command != "eval":
         print("agentchecks 0.1.0")
