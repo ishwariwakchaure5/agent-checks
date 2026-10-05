@@ -10,9 +10,10 @@
 | MetaGPT | 0.02 | 260 | n<20 | n<20 | n<20 | n<20 | n<20 |
 | OpenManus | 0.08 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.03 | 948 | 0.067 [0.047-0.089] | 0.152 [0.038-0.262] | 0.309 [0.218-0.392] | 0.275 [0.180-0.366] | 0.064 [0.036-0.094] |
+| pooled | 0.03 | 948 | 0.067 [0.047-0.089] | 0.152 [0.038-0.262] | 0.309 [0.218-0.392] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### align.derailment
 
@@ -26,9 +27,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.16 | 260 | 0.272 [0.207-0.333] | 0.209 [0.091-0.320] | 0.620 [0.500-0.717] | 0.620 [0.500-0.717] | 0.272 [0.207-0.333] |
 | OpenManus | 0.25 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.20 | 948 | 0.330 [0.293-0.364] | 0.278 [0.213-0.335] | 0.587 [0.534-0.635] | 0.565 [0.510-0.616] | 0.426 [0.376-0.474] |
+| pooled | 0.20 | 948 | 0.330 [0.293-0.364] | 0.278 [0.213-0.335] | 0.587 [0.534-0.635] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### align.ignored_input
 
@@ -42,9 +44,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.44 | 260 | 0.610 [0.547-0.663] | 0.429 [0.337-0.498] | 0.611 [0.549-0.665] | 0.611 [0.549-0.665] | 0.610 [0.547-0.663] |
 | OpenManus | 0.08 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.23 | 948 | 0.370 [0.334-0.405] | 0.304 [0.248-0.360] | 0.576 [0.529-0.623] | 0.579 [0.531-0.626] | 0.543 [0.495-0.588] |
+| pooled | 0.23 | 948 | 0.370 [0.334-0.405] | 0.304 [0.248-0.360] | 0.576 [0.529-0.623] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### align.info_withholding
 
@@ -58,9 +61,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.00 | 260 | n<20 | n<20 | n<20 | n<20 | n<20 |
 | OpenManus | 0.00 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.01 | 948 | n<20 | n<20 | n<20 | n<20 | n<20 |
+| pooled | 0.01 | 948 | n<20 | n<20 | n<20 | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### align.no_clarification
 
@@ -74,9 +78,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.13 | 260 | 0.237 [0.169-0.301] | 0.137 [0.033-0.240] | 0.245 [0.173-0.313] | 0.245 [0.173-0.313] | 0.237 [0.169-0.301] |
 | OpenManus | 0.42 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.16 | 948 | 0.273 [0.240-0.307] | 0.221 [0.154-0.281] | 0.378 [0.329-0.426] | 0.351 [0.301-0.399] | 0.312 [0.264-0.358] |
+| pooled | 0.16 | 948 | 0.273 [0.240-0.307] | 0.221 [0.154-0.281] | 0.378 [0.329-0.426] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### align.reasoning_action_mismatch
 
@@ -90,9 +95,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.23 | 260 | 0.370 [0.301-0.434] | 0.271 [0.160-0.376] | 0.399 [0.322-0.469] | 0.399 [0.322-0.469] | 0.370 [0.301-0.434] |
 | OpenManus | 0.42 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.34 | 948 | 0.513 [0.480-0.545] | 0.450 [0.404-0.499] | 0.572 [0.535-0.606] | 0.523 [0.483-0.559] | 0.470 [0.435-0.503] |
+| pooled | 0.34 | 948 | 0.513 [0.480-0.545] | 0.450 [0.404-0.499] | 0.572 [0.535-0.606] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### spec.disobey_role
 
@@ -106,9 +112,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.02 | 260 | n<20 | n<20 | n<20 | n<20 | n<20 |
 | OpenManus | 0.00 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.04 | 948 | 0.083 [0.059-0.106] | 0.067 [0.000-0.144] | 0.143 [0.100-0.187] | 0.154 [0.109-0.197] | 0.088 [0.060-0.115] |
+| pooled | 0.04 | 948 | 0.083 [0.059-0.106] | 0.067 [0.000-0.144] | 0.143 [0.100-0.187] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### spec.disobey_task
 
@@ -122,9 +129,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.36 | 260 | 0.531 [0.466-0.591] | 0.332 [0.243-0.411] | 0.662 [0.560-0.745] | 0.662 [0.560-0.745] | 0.531 [0.466-0.591] |
 | OpenManus | 0.08 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.34 | 948 | 0.505 [0.470-0.537] | 0.364 [0.313-0.408] | 0.555 [0.512-0.595] | 0.558 [0.510-0.600] | 0.500 [0.463-0.535] |
+| pooled | 0.34 | 948 | 0.505 [0.470-0.537] | 0.364 [0.313-0.408] | 0.555 [0.512-0.595] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### spec.history_loss
 
@@ -138,9 +146,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.05 | 260 | n<20 | n<20 | n<20 | n<20 | n<20 |
 | OpenManus | 0.08 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.06 | 948 | 0.113 [0.087-0.139] | 0.185 [0.097-0.281] | 0.432 [0.340-0.514] | 0.391 [0.298-0.483] | 0.175 [0.124-0.223] |
+| pooled | 0.06 | 948 | 0.113 [0.087-0.139] | 0.185 [0.097-0.281] | 0.432 [0.340-0.514] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### spec.step_repetition
 
@@ -154,9 +163,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.47 | 260 | 0.635 [0.575-0.687] | 0.421 [0.333-0.496] | 0.667 [0.579-0.739] | 0.667 [0.579-0.739] | 0.635 [0.575-0.687] |
 | OpenManus | 0.92 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.38 | 948 | 0.549 [0.515-0.582] | 0.485 [0.435-0.528] | 0.774 [0.736-0.807] | 0.731 [0.687-0.766] | 0.706 [0.667-0.743] |
+| pooled | 0.38 | 948 | 0.549 [0.515-0.582] | 0.485 [0.435-0.528] | 0.774 [0.736-0.807] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### spec.termination_unaware
 
@@ -170,9 +180,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.19 | 260 | 0.317 [0.243-0.380] | 0.154 [0.062-0.264] | 0.825 [0.725-0.902] | 0.825 [0.725-0.902] | 0.317 [0.243-0.380] |
 | OpenManus | 1.00 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.23 | 948 | 0.374 [0.340-0.407] | 0.443 [0.388-0.497] | 0.834 [0.795-0.871] | 0.780 [0.733-0.820] | 0.536 [0.485-0.585] |
+| pooled | 0.23 | 948 | 0.374 [0.340-0.407] | 0.443 [0.388-0.497] | 0.834 [0.795-0.871] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### verify.code_3_2
 
@@ -186,9 +197,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.58 | 260 | 0.732 [0.683-0.776] | 0.559 [0.486-0.621] | 0.733 [0.684-0.778] | 0.733 [0.684-0.778] | 0.732 [0.683-0.776] |
 | OpenManus | 0.25 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.36 | 948 | 0.533 [0.499-0.565] | 0.445 [0.398-0.491] | 0.676 [0.637-0.713] | 0.651 [0.612-0.689] | 0.623 [0.586-0.658] |
+| pooled | 0.36 | 948 | 0.533 [0.499-0.565] | 0.445 [0.398-0.491] | 0.676 [0.637-0.713] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### verify.code_3_3
 
@@ -202,9 +214,10 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.55 | 260 | 0.706 [0.649-0.756] | 0.514 [0.439-0.580] | 0.709 [0.650-0.758] | 0.709 [0.650-0.758] | 0.706 [0.649-0.756] |
 | OpenManus | 0.50 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.39 | 948 | 0.563 [0.531-0.591] | 0.434 [0.388-0.477] | 0.651 [0.618-0.686] | 0.618 [0.580-0.652] | 0.548 [0.516-0.579] |
+| pooled | 0.39 | 948 | 0.563 [0.531-0.591] | 0.434 [0.388-0.477] | 0.651 [0.618-0.686] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.
 
 ### verify.premature_termination
 
@@ -218,6 +231,7 @@ The length baseline threshold is tuned on the same data it is scored on.
 | MetaGPT | 0.22 | 260 | 0.365 [0.295-0.429] | 0.191 [0.097-0.284] | 0.365 [0.295-0.429] | 0.365 [0.295-0.429] | 0.365 [0.295-0.429] |
 | OpenManus | 0.25 | 12 | n<20 | n<20 | n<20 | not parsed | not parsed |
 | | | | | | | | |
-| pooled | 0.17 | 948 | 0.284 [0.251-0.319] | 0.243 [0.180-0.308] | 0.427 [0.378-0.477] | 0.407 [0.355-0.459] | 0.293 [0.253-0.330] |
+| pooled | 0.17 | 948 | 0.284 [0.251-0.319] | 0.243 [0.180-0.308] | 0.427 [0.378-0.477] | - | - |
 
 The length baseline threshold is tuned on the same data it is scored on.
+pooled is shown only when every system is parsed.

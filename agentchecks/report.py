@@ -1,4 +1,5 @@
 FOOTNOTE = "The length baseline threshold is tuned on the same data it is scored on."
+POOLED_NOTE = "pooled is shown only when every system is parsed."
 MIN_SUPPORT = 20
 
 
@@ -25,10 +26,16 @@ def table(results, mode):
         row = first[name]
         base = row["support"] / row["n"] if row["n"] else 0.0
         cells = [name, f"{base:.2f}", str(row["n"])]
-        cells += [cell(results[d][mode][name]) for d in names]
+        for d in names:
+            covered = results[d][mode]
+            partial = any(v.get("not_parsed") for k, v in covered.items() if k != "pooled")
+            if name == "pooled" and partial:
+                cells.append("-")
+            else:
+                cells.append(cell(covered[name]))
         out.append("| " + " | ".join(cells) + " |")
 
-    out += ["", FOOTNOTE, ""]
+    out += ["", FOOTNOTE, POOLED_NOTE, ""]
     return "\n".join(out)
 
 
