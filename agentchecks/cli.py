@@ -19,6 +19,7 @@ from .metrics import per_system
 from .report import coverage_table, gain_table, render, table
 from .trace import coverage
 
+VERSION = "0.2.0"
 DETECTORS = {
     "flag_all": FlagAll,
     "random": RandomRate,
@@ -39,6 +40,16 @@ CHECKS = {
 COMPARE = ["flag_all", "length", "turns"]
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 SHOW = "verify.code_3_3"
+
+ABOUT = "Deterministic detectors for multi-agent failure modes, scored per framework on MAD."
+EXAMPLES = """examples:
+  python -m agentchecks list                        show every detector and its mode
+  python -m agentchecks eval --detector checks      score all detectors on dev
+  python -m agentchecks eval --detector repetition  score one detector on dev
+  python -m agentchecks cost                        estimated LLM judge cost
+
+All results are written to results/. Nothing here reads the holdout split
+unless you pass --holdout --confirm-holdout."""
 
 
 def evaluate(names, holdout=False, modes=None):
@@ -70,40 +81,26 @@ def evaluate(names, holdout=False, modes=None):
     return results
 
 
-def main():
-    parser = argparse.ArgumentParser(prog="agentchecks")
-    sub = parser.add_subparsers(dest="command")
-    ev = sub.add_parser("eval", help="run detectors and write results")
-    ev.add_argument(
-        "--detector", default="baselines", choices=[*DETECTORS, *CHECKS, "baselines", "checks"]
-    )
-    ev.add_argument("--holdout", action="store_true", help="score on holdout, not dev")
-    sub.add_parser("coverage", help="parser coverage per system")
-    sub.add_parser("cost", help="estimated LLM judge cost per system")
-    args = parser.parse_args()
+def save(stem, rows, text):
+    RESULTS.mkdir(exist_ok=True)
+    (RESULTS / f"{stem}.json").write_text(json.dumps(rows, indent=2))
+    (RESULTS / f"{stem}.md").write_text(text)
 
-    if args.command == "cost":
-        rows = cost_rows(load_records("dev"))
-        RESULTS.mkdir(exist_ok=True)
-        (RESULTS / "judge_cost.json").write_text(json.dumps(rows, indent=2))
-        text = cost_table(rows)
-        (RESULTS / "judge_cost.md").write_text(text)
-        print(text)
-        return
 
-    if args.command == "coverage":
-        rows = coverage(load_records("dev"))
-        RESULTS.mkdir(exist_ok=True)
-        (RESULTS / "trace_coverage.json").write_text(json.dumps(rows, indent=2))
-        text = coverage_table(rows)
-        (RESULTS / "trace_coverage.md").write_text(text)
-        print(text)
-        return
+def show_list():
+    codes = {mode.id: code for code, mode in MODES.items()}
+    print(f"{'detector':18}{'mode':10}what it looks for")
+    for name, check in CHECKS.items():
+        for mode in check.modes:
+            print(f"{name:18}{codes[mode]:10}{check.__doc__}")
+    print(f"\nbaselines: {', '.join(DETECTORS)}")
 
-    if args.command != "eval":
-        print("agentchecks 0.1.0")
-        return
 
+def holdout_is_spent(stem):
+    return (RESULTS / f"{stem}.json").exists()
+
+
+def run_eval(args):
     if args.detector == "checks":
         picked = list(CHECKS)
     elif args.detector in CHECKS:
@@ -117,15 +114,17 @@ def main():
     else:
         names = list(DETECTORS) if args.detector == "baselines" else [args.detector]
         modes, stem = None, "baselines"
+
     if args.holdout:
         stem += "_holdout"
+        if not args.confirm_holdout:
+            sys.exit("error: the holdout is scored once only. Add --confirm-holdout to do it.")
+        if holdout_is_spent(stem):
+            sys.exit(f"error: results/{stem}.json already exists. The holdout was already used.")
 
     start = time.time()
     results = evaluate(names, args.holdout, modes)
-
-    RESULTS.mkdir(exist_ok=True)
-    (RESULTS / f"{stem}.json").write_text(json.dumps(results, indent=2))
-    (RESULTS / f"{stem}.md").write_text(render(results))
+    save(stem, results, render(results))
     print(render(results) if modes else table(results, SHOW))
 
     if picked:
@@ -133,7 +132,55 @@ def main():
         gains = []
         for name in picked:
             gains += gain_rows(CHECKS[name](), rows)
-        (RESULTS / f"{stem}_gains.json").write_text(json.dumps(gains, indent=2))
-        (RESULTS / f"{stem}_gains.md").write_text(gain_table(gains))
+        save(f"{stem}_gains", gains, gain_table(gains))
         print(gain_table(gains))
     print(f"wrote results for {stem} to {RESULTS} in {time.time() - start:.1f}s")
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="agentchecks",
+        description=ABOUT,
+        epilog=EXAMPLES,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("--version", action="version", version=f"agentchecks {VERSION}")
+    sub = parser.add_subparsers(dest="command", title="commands")
+
+    ev = sub.add_parser("eval", help="score detectors and write tables to results/")
+    ev.add_argument(
+        "--detector",
+        default="baselines",
+        choices=[*DETECTORS, *CHECKS, "baselines", "checks"],
+        help="one detector, 'checks' for all detectors, or 'baselines' (default)",
+    )
+    ev.add_argument("--holdout", action="store_true", help="score on the sealed holdout split")
+    ev.add_argument("--confirm-holdout", action="store_true", help="needed with --holdout")
+
+    sub.add_parser("list", help="show every detector and the failure mode it targets")
+    sub.add_parser("coverage", help="how much of each framework the trace parser can read")
+    sub.add_parser("cost", help="estimated LLM judge cost per framework")
+    return parser
+
+
+def main():
+    parser = build_parser()
+    args = parser.parse_args()
+
+    try:
+        if args.command == "eval":
+            run_eval(args)
+        elif args.command == "list":
+            show_list()
+        elif args.command == "coverage":
+            rows = coverage(load_records("dev"))
+            save("trace_coverage", rows, coverage_table(rows))
+            print(coverage_table(rows))
+        elif args.command == "cost":
+            rows = cost_rows(load_records("dev"))
+            save("judge_cost", rows, cost_table(rows))
+            print(cost_table(rows))
+        else:
+            parser.print_help()
+    except FileNotFoundError as missing:
+        sys.exit(f"error: {missing}")

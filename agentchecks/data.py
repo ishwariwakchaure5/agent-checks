@@ -64,7 +64,13 @@ def load_records(split="dev"):
     if split != "dev":
         print(f"warning: {split} includes holdout rows", file=sys.stderr)
 
-    data = json.loads((DATA / "MAD_full_dataset.json").read_text())
+    path = DATA / "MAD_full_dataset.json"
+    if not path.exists():
+        raise FileNotFoundError(
+            f"{path} not found. Run ./reproduce.sh, or download MAD_full_dataset.json "
+            "from https://huggingface.co/datasets/mcemri/MAD into data/"
+        )
+    data = json.loads(path.read_text())
     dev_ix, hold_ix = json.loads((DATA / "split.json").read_text())
     both = set(dev_ix) & set(hold_ix)
     if both:
