@@ -4,12 +4,19 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agentchecks"
-version = "0.1.0"
+version = "0.2.0"
+description = "Deterministic detectors for multi-agent failure modes, measured per framework on the MAD dataset"
+readme = "README.md"
 requires-python = ">=3.10"
+authors = [{ name = "Ishwari Wakchaure" }]
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest>=9,<10", "ruff==0.17.6"]
+plot = ["matplotlib>=3.8"]
+
+[project.urls]
+Repository = "https://github.com/ishwariw-ship-it/agent-checks"
 
 [project.scripts]
 agentchecks = "agentchecks.cli:main"
