@@ -1,0 +1,58 @@
+[
+  {
+    "system": "AG2",
+    "n": 375,
+    "median_tokens": 2081.5,
+    "claude-haiku-5-5": 0.3318859333333334,
+    "claude-sonnet-5-5": 6.637718666666666,
+    "claude-opus-5-5": 13.275437333333333
+  },
+  {
+    "system": "AppWorld",
+    "n": 16,
+    "median_tokens": 9737.75,
+    "claude-haiku-5-5": 1.335390625,
+    "claude-sonnet-5-5": 26.7078125,
+    "claude-opus-5-5": 53.415625
+  },
+  {
+    "system": "ChatDev",
+    "n": 153,
+    "median_tokens": 113388.25,
+    "claude-haiku-5-5": 46.81228888888889,
+    "claude-sonnet-5-5": 233.27011764705884,
+    "claude-opus-5-5": 466.5402352941177
+  },
+  {
+    "system": "HyperAgent",
+    "n": 16,
+    "median_tokens": 18084.125,
+    "claude-haiku-5-5": 10.165051562499999,
+    "claude-sonnet-5-5": 75.35253125,
+    "claude-opus-5-5": 150.7050625
+  },
+  {
+    "system": "Magentic",
+    "n": 116,
+    "median_tokens": 13198.875,
+    "claude-haiku-5-5": 1.7538786637931034,
+    "claude-sonnet-5-5": 35.07757327586207,
+    "claude-opus-5-5": 70.15514655172414
+  },
+  {
+    "system": "MetaGPT",
+    "n": 260,
+    "median_tokens": 3339.75,
+    "claude-haiku-5-5": 0.5078179807692308,
+    "claude-sonnet-5-5": 10.156359615384615,
+    "claude-opus-5-5": 20.31271923076923
+  },
+  {
+    "system": "OpenManus",
+    "n": 12,
+    "median_tokens": 11480.125,
+    "claude-haiku-5-5": 1.6390062500000002,
+    "claude-sonnet-5-5": 32.780125,
+    "claude-opus-5-5": 65.56025
+  }
+]
