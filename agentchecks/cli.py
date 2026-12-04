@@ -14,6 +14,7 @@ from .detectors.ignored_feedback import IgnoredFeedback
 from .detectors.keeps_going import KeepsGoing
 from .detectors.no_check_run import NoCheckRun
 from .detectors.repetition import Repetition
+from .judge_cost import cost_rows, cost_table
 from .metrics import per_system
 from .report import coverage_table, gain_table, render, table
 from .trace import coverage
@@ -78,7 +79,17 @@ def main():
     )
     ev.add_argument("--holdout", action="store_true", help="score on holdout, not dev")
     sub.add_parser("coverage", help="parser coverage per system")
+    sub.add_parser("cost", help="estimated LLM judge cost per system")
     args = parser.parse_args()
+
+    if args.command == "cost":
+        rows = cost_rows(load_records("dev"))
+        RESULTS.mkdir(exist_ok=True)
+        (RESULTS / "judge_cost.json").write_text(json.dumps(rows, indent=2))
+        text = cost_table(rows)
+        (RESULTS / "judge_cost.md").write_text(text)
+        print(text)
+        return
 
     if args.command == "coverage":
         rows = coverage(load_records("dev"))
