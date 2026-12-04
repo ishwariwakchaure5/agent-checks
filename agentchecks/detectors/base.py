@@ -1,5 +1,6 @@
 class Detector:
     name = "detector"
+    modes = None  # the mode ids this detector is for; None means every mode
 
     def fit(self, records):
         pass
