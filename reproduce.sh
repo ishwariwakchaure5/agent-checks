@@ -50,5 +50,6 @@ run eval --detector baselines
 run eval --detector checks
 run cost
 run plot
+run site
 
 echo "done. tables are in results/"

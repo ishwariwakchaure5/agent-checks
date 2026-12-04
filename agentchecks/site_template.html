@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agent-checks: can plain code catch agent failures?</title>
+<meta name="description" content="Deterministic detectors for multi-agent failure modes, measured per framework on 948 labelled traces.">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f5f7fa;
+  --panel: #ffffff;
+  --ink: #18212d;
+  --soft: #4f5a6a;
+  --faint: #7a8494;
+  --line: #d9dee6;
+  --pos: #2a78d6;
+  --neg: #e34948;
+  --mid: #eceff3;
+  --focus: #1c5cab;
+  --serif: "Charter", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #11151b;
+  --panel: #181d25;
+  --ink: #e7ebf0;
+  --soft: #a9b2bf;
+  --faint: #7d8796;
+  --line: #2b323d;
+  --pos: #3987e5;
+  --neg: #e66767;
+  --mid: #252b34;
+  --focus: #86b6ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #11151b;
+    --panel: #181d25;
+    --ink: #e7ebf0;
+    --soft: #a9b2bf;
+    --faint: #7d8796;
+    --line: #2b323d;
+    --pos: #3987e5;
+    --neg: #e66767;
+    --mid: #252b34;
+    --focus: #86b6ef;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 17px/1.55 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+a { color: var(--focus); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+header.top {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 18px 0; color: var(--soft); font-size: 15px;
+}
+header.top strong { color: var(--ink); font-weight: 600; }
+header.top nav { display: flex; gap: 18px; align-items: center; }
+.theme {
+  font: inherit; color: var(--soft); background: none; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px;
+}
+
+.hero { padding: 40px 0 24px; max-width: 760px; }
+.hero h1 {
+  font-family: var(--serif); font-weight: 600; letter-spacing: -0.01em;
+  font-size: clamp(34px, 5vw, 54px); line-height: 1.08; margin: 0 0 20px;
+}
+.hero p { font-size: 19px; color: var(--soft); margin: 0 0 12px; max-width: 66ch; }
+.hero p.answer { color: var(--ink); }
+
+h2 {
+  font-family: var(--serif); font-weight: 600; font-size: 28px;
+  line-height: 1.2; margin: 0 0 8px;
+}
+section { padding: 36px 0; border-top: 1px solid var(--line); }
+section > .wrap > p.lead { color: var(--soft); margin: 0 0 24px; max-width: 70ch; }
+
+/* the explorer: grid on the left, details on the right */
+.explorer { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 28px; }
+.switch { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 18px; }
+.switch button {
+  font: inherit; font-size: 15px; padding: 7px 14px; border: 0; cursor: pointer;
+  background: transparent; color: var(--soft);
+}
+.switch button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+
+.grid { display: grid; grid-template-columns: minmax(150px, 220px) repeat(4, minmax(0, 1fr)); gap: 4px; }
+.grid .colhead { font-size: 14px; color: var(--soft); text-align: center; padding: 4px 0 6px; }
+.grid .rowhead { font-size: 15px; display: flex; align-items: center; gap: 10px; padding-right: 8px; }
+.grid .rowhead .code { color: var(--faint); min-width: 2.2em; }
+.cell {
+  font: inherit; font-size: 15px; height: 48px; border-radius: 6px;
+  border: 1px solid transparent; cursor: pointer; color: var(--ink);
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+}
+.cell.real { font-weight: 700; }
+.cell.empty { background: transparent; border: 1px dashed var(--line); color: var(--faint); cursor: default; font-size: 14px; }
+.cell.picked { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.key { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; font-size: 14px; color: var(--soft); }
+.key .ramp { display: inline-block; width: 120px; height: 10px; border-radius: 3px; vertical-align: middle; margin: 0 6px; }
+
+.details {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 20px; align-self: start; position: sticky; top: 16px;
+}
+.details h3 { margin: 0 0 2px; font-size: 18px; }
+.details .where { color: var(--soft); margin: 0 0 14px; font-size: 15px; }
+.details .big { font-family: var(--serif); font-size: 40px; line-height: 1; margin: 6px 0 4px; }
+.details .sub { color: var(--soft); font-size: 14px; margin: 0 0 16px; }
+.details dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; margin: 0 0 14px; font-size: 15px; }
+.details dt { color: var(--soft); }
+.details dd { margin: 0; text-align: right; }
+.details .rule { font-size: 14px; color: var(--soft); border-top: 1px solid var(--line); padding-top: 12px; margin: 0; }
+.verdict-tag { display: inline-block; white-space: nowrap; font-size: 13px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--soft); }
+.verdict-tag.good { border-color: var(--pos); color: var(--pos); }
+
+/* detectors table */
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--soft); font-weight: 500; }
+td.rule { color: var(--soft); max-width: 46ch; }
+.table-scroll { overflow-x: auto; }
+
+/* cost bars */
+.bars { display: grid; grid-template-columns: 110px 1fr 110px; gap: 10px 14px; align-items: center; max-width: 820px; }
+.bars .track { height: 22px; background: var(--mid); border-radius: 4px; overflow: hidden; }
+.bars .fill { height: 100%; background: var(--pos); border-radius: 4px; width: 0; transition: width 0.4s ease; }
+.bars .value { text-align: right; }
+.note { color: var(--soft); font-size: 15px; max-width: 70ch; margin-top: 18px; }
+
+.columns { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; }
+.columns ul { margin: 0; padding-left: 20px; color: var(--soft); }
+.columns li { margin-bottom: 8px; }
+h3.small { font-size: 18px; margin: 0 0 10px; }
+
+footer { padding: 32px 0 48px; color: var(--soft); font-size: 15px; border-top: 1px solid var(--line); }
+footer code { background: var(--mid); padding: 2px 6px; border-radius: 4px; }
+
+@media (max-width: 860px) {
+  .explorer, .columns { grid-template-columns: 1fr; }
+  .details { position: static; }
+  .bars { grid-template-columns: 80px 1fr 90px; }
+}
+@media (max-width: 560px) {
+  .wrap { padding: 0 16px; }
+  header.top { gap: 12px; }
+  header.top nav { gap: 10px; }
+  .grid { grid-template-columns: minmax(84px, 1.3fr) repeat(4, minmax(0, 1fr)); gap: 3px; }
+  .grid .colhead { font-size: 11px; overflow: hidden; text-overflow: ellipsis; }
+  .grid .rowhead { font-size: 12px; line-height: 1.25; }
+  .grid .rowhead .code { display: none; }
+  .cell { font-size: 12px; height: 42px; white-space: nowrap; }
+  .switch button { font-size: 13px; padding: 6px 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bars .fill { transition: none; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <strong>agent-checks</strong>
+    <nav>
+      <a href="https://github.com/ishwariwakchaure5/agent-checks">Code on GitHub</a>
+      <button class="theme" id="theme" type="button">Dark mode</button>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <h1>Can plain code catch multi-agent failures, or do you need an LLM judge?</h1>
+    <p class="answer" id="answer"></p>
+    <p>Measured on 948 labelled traces from four agent frameworks, and always reported per framework, because a failure's base rate changes a lot between them and a pooled score mostly measures which frameworks are in the data.</p>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>Where each detector works</h2>
+    <p class="lead">Each square compares one detector with simply flagging every trace, inside one framework. Pick a square to see its full numbers.</p>
+    <div class="explorer">
+      <div>
+        <div class="switch" role="group" aria-label="What the squares show">
+          <button type="button" data-metric="gain" aria-pressed="true">Gain over flagging everything</button>
+          <button type="button" data-metric="f1" aria-pressed="false">Detector F1</button>
+        </div>
+        <div class="grid" id="grid"></div>
+        <div class="key" id="key"></div>
+      </div>
+      <aside class="details" id="details" aria-live="polite"></aside>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>The detectors</h2>
+    <p class="lead">Each detector is one fixed rule over the parsed conversation. Nothing is fitted to the labels. A detector counts as a useful pre-filter when it wins in at least two frameworks.</p>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>Failure mode</th><th>Detector</th><th>What it looks for</th><th>Wins in</th><th>Verdict</th></tr></thead>
+        <tbody id="detectors"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>What an LLM judge would cost</h2>
+    <p class="lead">One judge call per trace for one failure mode, per 1,000 traces, at Anthropic API list prices of 2026-11-03. The detectors above cost a few milliseconds of laptop time per trace.</p>
+    <div class="switch" role="group" aria-label="Judge model">
+      <button type="button" data-model="claude-haiku-5-5" aria-pressed="true">Haiku 5.5</button>
+      <button type="button" data-model="claude-sonnet-5-5" aria-pressed="false">Sonnet 5.5</button>
+      <button type="button" data-model="claude-opus-5-5" aria-pressed="false">Opus 5.5</button>
+    </div>
+    <div class="bars" id="bars"></div>
+    <p class="note" id="cost-note"></p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap columns">
+    <div>
+      <h3 class="small">How it was measured</h3>
+      <ul>
+        <li>Labels: the 14 MAST failure modes in the MAD dataset. Ten have enough positive traces to score.</li>
+        <li>948 dev traces after removing 105 byte-identical duplicates. A 40% holdout split stays sealed until the detectors are frozen.</li>
+        <li>Precision, recall and F1 per framework, with 95% bootstrap intervals.</li>
+        <li>A win needs at least +0.05 F1 over flagging every trace, with a paired-bootstrap interval above zero.</li>
+        <li>Cells with fewer than 20 positive traces are not reported.</li>
+      </ul>
+    </div>
+    <div>
+      <h3 class="small">Limits</h3>
+      <ul>
+        <li>The labels come from an LLM judge, not people, so the detectors measure agreement with that judge.</li>
+        <li>Thresholds were chosen by looking at dev data. The holdout run is the honest test.</li>
+        <li>Judge cost uses estimated token counts (characters / 4), not a tokenizer.</li>
+        <li>Three smaller frameworks have too few traces to score.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Rebuild every number on this page from the raw dataset with <code>./reproduce.sh</code>.
+    Source and full tables: <a href="https://github.com/ishwariwakchaure5/agent-checks">github.com/ishwariwakchaure5/agent-checks</a>.
+  </div>
+</footer>
+
+<script>
+const DATA = /*RESULTS*/null;
+const LIMIT = 0.4;  // gains beyond this get the strongest colour
+let metric = "gain";
+let picked = null;
+const NO_RULE = "None of the simple rules tried beat flagging everything outside AG2, so no detector was kept.";
+
+function plain(rule) {
+  // the rule text starts with the mode name, which the page already shows
+  return rule.includes(": ") ? rule.slice(rule.indexOf(": ") + 2).replace(/^./, c => c.toUpperCase()) : rule;
+}
+
+function css(name) {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+}
+
+function mix(a, b, t) {
+  // blend two hex colours, t from 0 (a) to 1 (b)
+  const x = parseInt(a.slice(1), 16), y = parseInt(b.slice(1), 16);
+  const parts = [16, 8, 0].map(s => Math.round(((x >> s) & 255) * (1 - t) + ((y >> s) & 255) * t));
+  return "#" + parts.map(p => p.toString(16).padStart(2, "0")).join("");
+}
+
+function fill(cell) {
+  if (metric === "f1") return mix(css("--mid"), css("--pos"), cell.f1);
+  const t = Math.min(Math.abs(cell.gain) / LIMIT, 1);
+  return mix(css("--mid"), cell.gain >= 0 ? css("--pos") : css("--neg"), t);
+}
+
+function inkOn(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const light = 0.2126 * (n >> 16 & 255) + 0.7152 * (n >> 8 & 255) + 0.0722 * (n & 255);
+  return light > 150 ? "#18212d" : "#f3f5f8";
+}
+
+function sign(x) {
+  return (x >= 0 ? "+" : "") + x.toFixed(2);
+}
+
+function label(cell) {
+  if (metric === "f1") return cell.f1.toFixed(2);
+  return sign(cell.gain) + (cell.real ? " *" : "");
+}
+
+function drawGrid() {
+  const grid = document.getElementById("grid");
+  grid.innerHTML = '<div></div>' + DATA.systems.map(s => `<div class="colhead">${s}</div>`).join("");
+  DATA.modes.forEach((mode, i) => {
+    const head = document.createElement("div");
+    head.className = "rowhead";
+    head.innerHTML = `<span class="code">${mode.code}</span><span>${mode.name}</span>`;
+    grid.appendChild(head);
+    DATA.systems.forEach(system => {
+      const cell = mode.cells[system];
+      const box = document.createElement("button");
+      box.type = "button";
+      box.className = "cell";
+      if (!cell) {
+        box.classList.add("empty");
+        box.textContent = mode.detector ? "too few" : "no rule";
+        box.disabled = true;
+        box.title = mode.detector ? "Fewer than 20 failing traces, so not scored" : NO_RULE;
+      } else {
+        const colour = fill(cell);
+        box.style.background = colour;
+        box.style.color = inkOn(colour);
+        box.textContent = label(cell);
+        if (cell.real && metric === "gain") box.classList.add("real");
+        box.setAttribute("aria-label", `${mode.name}, ${system}: ${label(cell)}`);
+        box.addEventListener("mouseenter", () => show(i, system));
+        box.addEventListener("focus", () => show(i, system));
+        box.addEventListener("click", () => { picked = [i, system]; show(i, system); });
+      }
+      if (picked && picked[0] === i && picked[1] === system) box.classList.add("picked");
+      grid.appendChild(box);
+    });
+  });
+  drawKey();
+}
+
+function drawKey() {
+  const key = document.getElementById("key");
+  if (metric === "f1") {
+    key.innerHTML = `<span>F1 0<span class="ramp" style="background:linear-gradient(90deg, ${css("--mid")}, ${css("--pos")})"></span>1</span>`;
+    return;
+  }
+  key.innerHTML = `<span>worse<span class="ramp" style="background:linear-gradient(90deg, ${css("--neg")}, ${css("--mid")}, ${css("--pos")})"></span>better than flagging everything</span>` +
+    `<span><strong>Bold with *</strong>: a real win (at least +0.05, interval above zero)</span>`;
+}
+
+function show(i, system) {
+  const mode = DATA.modes[i];
+  const cell = mode.cells[system];
+  const box = document.getElementById("details");
+  const tag = mode.verdict === "useful pre-filter" ? "good" : "";
+  const outcome = cell.real ? "A real win over flagging everything."
+    : cell.gain > 0 ? "Better, but not clearly enough to count."
+    : cell.gain === 0 ? "Exactly the same as flagging everything."
+    : "Worse than flagging everything.";
+  box.innerHTML = `
+    <h3>${mode.code} ${mode.name}</h3>
+    <p class="where">${system}, detector <strong>${mode.detector}</strong></p>
+    <div class="big">${sign(cell.gain)}</div>
+    <p class="sub">F1 gain, 95% interval ${sign(cell.low)} to ${sign(cell.high)}. ${outcome}</p>
+    <dl>
+      <dt>Detector F1</dt><dd>${cell.f1.toFixed(3)}</dd>
+      <dt>Flag everything F1</dt><dd>${cell.flag_all.toFixed(3)}</dd>
+      <dt>Precision</dt><dd>${cell.precision.toFixed(2)}</dd>
+      <dt>Recall</dt><dd>${cell.recall.toFixed(2)}</dd>
+      <dt>Failing traces</dt><dd>${cell.positives} of ${cell.traces}</dd>
+      <dt>Time per trace</dt><dd>${cell.ms.toFixed(1)} ms</dd>
+    </dl>
+    <p class="rule">${plain(mode.rule)}<br><span class="verdict-tag ${tag}">${mode.verdict}</span></p>`;
+}
+
+function drawDetectors() {
+  document.getElementById("detectors").innerHTML = DATA.modes.map(mode => {
+    const wins = DATA.systems.filter(s => mode.cells[s] && mode.cells[s].real);
+    const tag = mode.verdict === "useful pre-filter" ? "good" : "";
+    return `<tr>
+      <td>${mode.code} ${mode.name}</td>
+      <td>${mode.detector || "none"}</td>
+      <td class="rule">${mode.rule ? plain(mode.rule) : NO_RULE}</td>
+      <td>${wins.length ? wins.join(", ") : "none"}</td>
+      <td><span class="verdict-tag ${tag}">${mode.verdict}</span></td>
+    </tr>`;
+  }).join("");
+}
+
+function drawBars(model) {
+  const top = Math.max(...DATA.costs.map(c => c[model]));
+  const bars = document.getElementById("bars");
+  bars.innerHTML = DATA.costs.map(c => `
+    <div>${c.system}</div>
+    <div class="track"><div class="fill" data-width="${(100 * c[model] / top).toFixed(1)}"></div></div>
+    <div class="value">$${c[model].toFixed(2)}</div>`).join("");
+  requestAnimationFrame(() => bars.querySelectorAll(".fill").forEach(f => { f.style.width = f.dataset.width + "%"; }));
+  const cheap = DATA.costs.find(c => c.system === "AG2")[model];
+  const dear = DATA.costs.find(c => c.system === "ChatDev")[model];
+  document.getElementById("cost-note").textContent =
+    `ChatDev costs about ${Math.round(dear / cheap)} times more per trace than AG2, because most of its raw text is re-sent role prompts. ` +
+    `Judging all ten modes with separate calls costs ten times these numbers.`;
+}
+
+function writeAnswer() {
+  let wins = 0, cells = 0;
+  DATA.modes.forEach(m => DATA.systems.forEach(s => { if (m.cells[s]) { cells++; if (m.cells[s].real) wins++; } }));
+  const filters = DATA.modes.filter(m => m.verdict === "useful pre-filter").map(m => m.name);
+  document.getElementById("answer").textContent =
+    `Mostly, you still need the judge. Simple rules beat flagging every trace in ${wins} of ${cells} framework cells, ` +
+    `and only two are worth keeping as cheap pre-filters: ${filters.join(" and ")}.`;
+}
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.getElementById("theme").textContent = theme === "dark" ? "Light mode" : "Dark mode";
+  drawGrid();
+  if (picked) show(picked[0], picked[1]);
+}
+
+function pressOnly(group, button) {
+  group.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b === button ? "true" : "false"));
+}
+
+document.querySelectorAll("[data-metric]").forEach(b => b.addEventListener("click", () => {
+  metric = b.dataset.metric;
+  pressOnly(b.parentElement, b);
+  drawGrid();
+}));
+document.querySelectorAll("[data-model]").forEach(b => b.addEventListener("click", () => {
+  pressOnly(b.parentElement, b);
+  drawBars(b.dataset.model);
+}));
+document.getElementById("grid").addEventListener("mouseleave", () => {
+  if (picked) show(picked[0], picked[1]);  // go back to the clicked square
+});
+document.getElementById("theme").addEventListener("click", () => {
+  const dark = getComputedStyle(document.documentElement).colorScheme.includes("dark");
+  setTheme(dark ? "light" : "dark");
+});
+
+writeAnswer();
+drawDetectors();
+drawBars("claude-haiku-5-5");
+picked = [1, "AG2"];  // open on the strongest result
+setTheme(matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+</script>
+</body>
+</html>
