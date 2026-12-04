@@ -6,6 +6,11 @@ agent-checks is a small Python library of deterministic detectors for agent fail
 
 ## Results so far (dev split)
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="results/gains-dark.svg">
+  <img alt="Heatmap of each detector's F1 gain over flagging every trace, per failure mode and framework. Most real gains are in AG2; ChatDev has none." src="results/gains-light.svg">
+</picture>
+
 - No failure mode is fully solved by cheap code.
 - 10 of 30 framework-by-mode cells beat flagging every trace, using a paired bootstrap test.
 - Two detectors are worth keeping as cheap pre-filters: step repetition, which has 0.91 precision and 0.82 recall on Magentic, and unaware of termination, which gains in 3 of 4 frameworks.
@@ -66,12 +71,21 @@ reproduce.sh downloads the dataset from https://huggingface.co/datasets/mcemri/M
 Single commands, run from the repo folder:
 
 ```
+python -m agentchecks list                         # every detector and the mode it targets
 python -m agentchecks eval --detector checks       # all detectors against the baselines
 python -m agentchecks eval --detector repetition   # one detector
 python -m agentchecks eval --detector baselines    # flag_all, random, length, turns
 python -m agentchecks coverage                     # how much of each framework parses
 python -m agentchecks cost                         # estimated LLM judge cost
+python -m agentchecks plot                         # redraw the heatmap (pip install -e ".[plot]")
 ```
+
+## Reproducibility and safety
+
+- The dataset is downloaded over HTTPS only and checked against a pinned SHA-256 before it is used.
+- The holdout split cannot be scored by accident: it needs `--holdout --confirm-holdout`, and the tool refuses to score it a second time.
+- The core library has no third-party dependencies. Test tools are pinned, and CI runs on Python 3.10 and 3.13 with a read-only token and actions pinned to exact commits.
+- No API keys are needed or stored. The judge cost is estimated from published prices, not measured with paid calls.
 
 ## Limits
 

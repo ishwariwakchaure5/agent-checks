@@ -39,7 +39,7 @@ fi
 if [ ! -d .venv ]; then
     python3 -m venv .venv
 fi
-.venv/bin/pip install -q -e ".[dev]"
+.venv/bin/pip install -q -e ".[dev,plot]"
 
 # run from the repo folder so this works even if the editable install is skipped
 run() { PYTHONPATH=. .venv/bin/python -m agentchecks "$@"; }
@@ -49,5 +49,6 @@ run coverage
 run eval --detector baselines
 run eval --detector checks
 run cost
+run plot
 
 echo "done. tables are in results/"

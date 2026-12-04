@@ -26,6 +26,11 @@ For each agent failure mode, can a fixed rule in plain Python catch it, or do yo
 
 ## Per mode
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="gains-dark.svg">
+  <img alt="Heatmap of each detector's F1 gain over flagging every trace, per failure mode and framework." src="gains-light.svg">
+</picture>
+
 | mode | detector | the rule | gain over flag_all in | verdict |
 | --- | --- | --- | --- | --- |
 | 1.3 step repetition | repetition | two turns share 80% of their 5-word chunks | AG2, Magentic | useful pre-filter |
