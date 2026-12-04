@@ -16,6 +16,7 @@ from .detectors.no_check_run import NoCheckRun
 from .detectors.repetition import Repetition
 from .judge_cost import cost_rows, cost_table
 from .metrics import per_system
+from .plot import plot
 from .report import coverage_table, gain_table, render, table
 from .trace import coverage
 
@@ -47,6 +48,7 @@ EXAMPLES = """examples:
   python -m agentchecks eval --detector checks      score all detectors on dev
   python -m agentchecks eval --detector repetition  score one detector on dev
   python -m agentchecks cost                        estimated LLM judge cost
+  python -m agentchecks plot                        draw the gain heatmap
 
 All results are written to results/. Nothing here reads the holdout split
 unless you pass --holdout --confirm-holdout."""
@@ -160,6 +162,7 @@ def build_parser():
     sub.add_parser("list", help="show every detector and the failure mode it targets")
     sub.add_parser("coverage", help="how much of each framework the trace parser can read")
     sub.add_parser("cost", help="estimated LLM judge cost per framework")
+    sub.add_parser("plot", help="draw the gain heatmap (needs the plot extra)")
     return parser
 
 
@@ -180,6 +183,9 @@ def main():
             rows = cost_rows(load_records("dev"))
             save("judge_cost", rows, cost_table(rows))
             print(cost_table(rows))
+        elif args.command == "plot":
+            for path in plot(RESULTS / "checks_gains.json", RESULTS):
+                print(f"wrote {path}")
         else:
             parser.print_help()
     except FileNotFoundError as missing:
