@@ -61,7 +61,7 @@ explore/           early one-off analysis scripts
 Needs Python 3.10 or newer. No GPU and no API key.
 
 ```
-git clone https://github.com/ishwariw-ship-it/agent-checks.git
+git clone https://github.com/ishwariwakchaure5/agent-checks.git
 cd agent-checks
 ./reproduce.sh
 ```

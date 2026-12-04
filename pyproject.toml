@@ -16,7 +16,7 @@ dev = ["pytest>=9,<10", "ruff==0.17.6"]
 plot = ["matplotlib>=3.8"]
 
 [project.urls]
-Repository = "https://github.com/ishwariw-ship-it/agent-checks"
+Repository = "https://github.com/ishwariwakchaure5/agent-checks"
 
 [project.scripts]
 agentchecks = "agentchecks.cli:main"
