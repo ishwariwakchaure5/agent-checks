@@ -2,6 +2,8 @@
 
 Can plain code catch multi-agent failures, or do you need an LLM judge?
 
+Explore the results interactively: **[ishwariwakchaure5.github.io/agent-checks](https://ishwariwakchaure5.github.io/agent-checks/)**
+
 agent-checks is a small Python library of deterministic detectors for agent failure modes, plus the measurement that says where they work. It is scored on the MAD dataset: 1,642 traces from 7 multi-agent frameworks, each labelled with the 14 MAST failure modes. Every number is reported per framework, never pooled, because a failure's base rate changes a lot between frameworks (code 3.3 is 0.24 in AG2 and 0.56 in Magentic) and a pooled score mostly measures which frameworks are in the data.
 
 ## Results so far (dev split)
