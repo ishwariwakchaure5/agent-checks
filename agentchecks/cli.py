@@ -4,11 +4,18 @@ import sys
 import time
 from pathlib import Path
 
+from .compare import gain_rows
 from .data import MODES, load_records
+from .detectors.assumes import Assumes
 from .detectors.baselines import FlagAll, Length, RandomRate, TextLength, Turns
+from .detectors.drift import Drift
+from .detectors.gave_up import GaveUp
+from .detectors.ignored_feedback import IgnoredFeedback
+from .detectors.keeps_going import KeepsGoing
+from .detectors.no_check_run import NoCheckRun
 from .detectors.repetition import Repetition
 from .metrics import per_system
-from .report import coverage_table, render, table
+from .report import coverage_table, gain_table, render, table
 from .trace import coverage
 
 DETECTORS = {
@@ -19,7 +26,15 @@ DETECTORS = {
     "turns": Turns,
 }
 # real detectors, each scored only on its own modes, next to these baselines
-CHECKS = {"repetition": Repetition}
+CHECKS = {
+    "repetition": Repetition,
+    "keeps_going": KeepsGoing,
+    "assumes": Assumes,
+    "drift": Drift,
+    "ignored_feedback": IgnoredFeedback,
+    "gave_up": GaveUp,
+    "no_check_run": NoCheckRun,
+}
 COMPARE = ["flag_all", "length", "turns"]
 RESULTS = Path(__file__).resolve().parent.parent / "results"
 SHOW = "verify.code_3_3"
@@ -42,6 +57,8 @@ def evaluate(names, holdout=False, modes=None):
     for d in detectors:
         results[d.name] = {}
         for mode in modes or [m.id for m in MODES.values()]:
+            if d.modes and mode not in d.modes:
+                continue
             y_true = [r.labels[mode] for r in rows]
             y_pred = [d.predict(r, mode) for r in rows]
             scored = per_system(y_true, y_pred, systems)
@@ -56,7 +73,9 @@ def main():
     parser = argparse.ArgumentParser(prog="agentchecks")
     sub = parser.add_subparsers(dest="command")
     ev = sub.add_parser("eval", help="run detectors and write results")
-    ev.add_argument("--detector", default="baselines", choices=[*DETECTORS, *CHECKS, "baselines"])
+    ev.add_argument(
+        "--detector", default="baselines", choices=[*DETECTORS, *CHECKS, "baselines", "checks"]
+    )
     ev.add_argument("--holdout", action="store_true", help="score on holdout, not dev")
     sub.add_parser("coverage", help="parser coverage per system")
     args = parser.parse_args()
@@ -74,9 +93,16 @@ def main():
         print("agentchecks 0.1.0")
         return
 
-    if args.detector in CHECKS:
-        check = CHECKS[args.detector]
-        names, modes, stem = COMPARE + [args.detector], sorted(check.modes), args.detector
+    if args.detector == "checks":
+        picked = list(CHECKS)
+    elif args.detector in CHECKS:
+        picked = [args.detector]
+    else:
+        picked = []
+
+    if picked:
+        modes = sorted({m for name in picked for m in CHECKS[name].modes})
+        names, stem = COMPARE + picked, args.detector
     else:
         names = list(DETECTORS) if args.detector == "baselines" else [args.detector]
         modes, stem = None, "baselines"
@@ -90,4 +116,13 @@ def main():
     (RESULTS / f"{stem}.json").write_text(json.dumps(results, indent=2))
     (RESULTS / f"{stem}.md").write_text(render(results))
     print(render(results) if modes else table(results, SHOW))
-    print(f"wrote {RESULTS}/{stem}.json and {stem}.md in {time.time() - start:.1f}s")
+
+    if picked:
+        rows = load_records("holdout" if args.holdout else "dev")
+        gains = []
+        for name in picked:
+            gains += gain_rows(CHECKS[name](), rows)
+        (RESULTS / f"{stem}_gains.json").write_text(json.dumps(gains, indent=2))
+        (RESULTS / f"{stem}_gains.md").write_text(gain_table(gains))
+        print(gain_table(gains))
+    print(f"wrote results for {stem} to {RESULTS} in {time.time() - start:.1f}s")

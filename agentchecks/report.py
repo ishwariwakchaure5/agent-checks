@@ -27,6 +27,9 @@ def table(results, mode):
         base = row["support"] / row["n"] if row["n"] else 0.0
         cells = [name, f"{base:.2f}", str(row["n"])]
         for d in names:
+            if mode not in results[d]:
+                cells.append("-")
+                continue
             covered = results[d][mode]
             partial = any(v.get("not_parsed") for k, v in covered.items() if k != "pooled")
             if name == "pooled" and partial:
@@ -42,6 +45,41 @@ def table(results, mode):
 def render(results):
     modes = sorted({m for d in results.values() for m in d})
     return "\n".join(table(results, m) for m in modes)
+
+
+GAIN_NOTE = (
+    "gain is the detector's F1 minus flag_all's F1 on the same traces, with a paired "
+    f"bootstrap 95% interval. A gain needs at least +0.05 and an interval above zero. "
+    f"Cells with fewer than {MIN_SUPPORT} positives are left out."
+)
+
+
+def gain_table(rows):
+    head = [
+        "detector",
+        "mode",
+        "system",
+        "F1",
+        "flag_all F1",
+        "gain [95% CI]",
+        "verdict",
+        "ms/trace",
+    ]
+    out = ["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)]
+    for r in rows:
+        cells = [
+            r["detector"],
+            r["mode"],
+            r["system"],
+            f"{r['f1']:.3f}",
+            f"{r['flag_all']:.3f}",
+            f"{r['diff']:+.3f} [{r['low']:+.3f}, {r['high']:+.3f}]",
+            r["verdict"],
+            f"{r['ms']:.1f}",
+        ]
+        out.append("| " + " | ".join(cells) + " |")
+    out += ["", GAIN_NOTE, ""]
+    return "\n".join(out)
 
 
 COVER_SCOPE = "Dev records, after dropping duplicate traces."
